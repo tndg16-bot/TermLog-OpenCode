@@ -1,0 +1,7 @@
+folder_path: TermLog-logs
+obsidian_api_key: e02a92151916c4bad4894534f03c58f745d44bf5fa6e0c21fe77c8dd6acce56e
+obsidian_endpoint: http://127.0.0.1:27123
+ollama_endpoint: http://localhost:11434
+ollama_model: llama3
+vault_name: papa-notes
+

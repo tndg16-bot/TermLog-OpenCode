@@ -35,18 +35,18 @@ def get_parser(tool: str):
     return parsers.get(tool)
 
 
-def process_session(input_file: str, config: dict, tool: str = None, 
-                   no_summary: bool = False, output: str = None) -> bool:
+def process_session(input_file: str, config: dict, tool: str = None,
+                   no_summary: bool = False, output: str = '') -> bool:
     """Process a terminal session log file"""
-    
+
     # Read input file
     input_path = Path(input_file)
     if not input_path.exists():
         print(f"Error: File not found: {input_file}")
         return False
-    
+
     content = input_path.read_text(encoding='utf-8', errors='ignore')
-    
+
     # Detect or use specified tool
     if not tool:
         tool = detect_tool(content)
@@ -54,36 +54,36 @@ def process_session(input_file: str, config: dict, tool: str = None,
             print("Error: Could not detect AI tool. Use --tool to specify.")
             return False
         print(f"Detected tool: {tool}")
-    
+
     # Get parser
     parser = get_parser(tool)
     if not parser:
         print(f"Error: No parser available for tool: {tool}")
         return False
-    
+
     # Extract conversation
     print("Extracting conversation...")
     messages = parser.parse(content)
-    
+
     if not messages:
         print("Error: No messages found in session")
         return False
-    
+
     print(f"Found {len(messages)} messages")
-    
+
     # Generate summary
     summary = ""
     if not no_summary:
         print("Generating summary...")
         summary = generate_summary(
-            messages, 
+            messages,
             config.get('ollama_endpoint', 'http://localhost:11434'),
             config.get('ollama_model', 'llama3.1')
         )
-    
+
     # Build markdown content
     markdown = build_markdown(messages, summary, tool, input_file)
-    
+
     # Save to Obsidian or file
     if output:
         # Save to specified file
@@ -107,7 +107,7 @@ def process_session(input_file: str, config: dict, tool: str = None,
         else:
             print("Error: Failed to save to Obsidian")
             return False
-    
+
     return True
 
 
