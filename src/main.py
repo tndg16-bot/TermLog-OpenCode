@@ -20,10 +20,14 @@ def detect_tool(content: str) -> str:
     """Auto-detect which AI tool was used in the session"""
     if 'claude>' in content.lower() or '╭─' in content:
         return 'claude'
-    elif '[SessionVault]' in content or 'opencode' in content.lower():
+    # OpenCode detection - check for TUI patterns or opencode keyword
+    elif 'opencode' in content.lower():
         return 'opencode'
-    else:
-        return 'unknown'
+    # Check for ANSI escape sequences with model names (common in OpenCode TUI)
+    elif any(model in content for model in ['claude-', 'gpt-4', 'gpt-3.5', 'gemini']):
+        if '\x1b[' in content:  # ANSI escape sequence
+            return 'opencode'
+    return 'unknown'
 
 
 def get_parser(tool: str):
@@ -148,13 +152,78 @@ def generate_filename(tool: str) -> str:
     return f"{date}_{tool}_session.md"
 
 
+def process_opencode_db(config: dict, db_path: str = None,
+                        no_summary: bool = False, output: str = '') -> bool:
+    """Process OpenCode session directly from database"""
+
+    print("Reading OpenCode session from database...")
+
+    parser = OpenCodeParser()
+
+    # If db_path provided, pass it as content for the parser to handle
+    if db_path:
+        messages = parser.parse(db_path)
+    else:
+        # Auto-find database
+        messages = parser._try_find_and_parse_db()
+
+    if not messages:
+        print("Error: No messages found in OpenCode database")
+        print("Hint: Make sure OpenCode has been run and sessions exist in:")
+        print("  - ~/.opencode/")
+        print("  - ~/.config/opencode/")
+        print("  - ./.opencode/")
+        return False
+
+    print(f"Found {len(messages)} messages")
+
+    # Generate summary
+    summary = ""
+    if not no_summary:
+        print("Generating summary...")
+        summary = generate_summary(
+            messages,
+            config.get('ollama_endpoint', 'http://localhost:11434'),
+            config.get('ollama_model', 'llama3.1')
+        )
+
+    # Build markdown content
+    markdown = build_markdown(messages, summary, 'opencode', 'database')
+
+    # Save to Obsidian or file
+    if output:
+        output_path = Path(output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(markdown, encoding='utf-8')
+        print(f"Saved to: {output}")
+    else:
+        print("Saving to Obsidian...")
+        filename = generate_filename('opencode')
+        folder = config.get('folder_path', 'TermLog-logs')
+        success = save_to_obsidian(
+            f"{folder}/{filename}",
+            markdown,
+            config.get('obsidian_api_key', ''),
+            config.get('obsidian_endpoint', 'http://127.0.0.1:27123')
+        )
+        if success:
+            print(f"Saved to Obsidian: {folder}/{filename}")
+        else:
+            print("Error: Failed to save to Obsidian")
+            return False
+
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(
         description='TermLog - Extract and save terminal AI chat sessions'
     )
     parser.add_argument(
         'input',
-        help='Input session log file (from script command or tmux)'
+        nargs='?',
+        help='Input session log file (from script command or tmux). '
+             'For OpenCode, can also be path to .opencode directory or omitted to auto-detect.'
     )
     parser.add_argument(
         '--tool', '-t',
@@ -175,22 +244,44 @@ def main():
         default='config.yaml',
         help='Config file path'
     )
+    parser.add_argument(
+        '--from-db',
+        action='store_true',
+        help='Read session directly from OpenCode SQLite database (auto-finds database)'
+    )
+    parser.add_argument(
+        '--db-path',
+        help='Path to OpenCode database file or .opencode directory'
+    )
     
     args = parser.parse_args()
-    
+
     # Load config
     config_path = Path(__file__).parent.parent / args.config
     config = load_config(config_path)
-    
-    # Process session
-    success = process_session(
-        args.input,
-        config,
-        tool=args.tool,
-        no_summary=args.no_summary,
-        output=args.output
-    )
-    
+
+    # Handle OpenCode database mode
+    if args.from_db or args.db_path:
+        success = process_opencode_db(
+            config,
+            db_path=args.db_path,
+            no_summary=args.no_summary,
+            output=args.output
+        )
+    elif args.input:
+        # Process session from log file
+        success = process_session(
+            args.input,
+            config,
+            tool=args.tool,
+            no_summary=args.no_summary,
+            output=args.output
+        )
+    else:
+        print("Error: Either provide an input file or use --from-db for OpenCode")
+        parser.print_help()
+        sys.exit(1)
+
     sys.exit(0 if success else 1)
 
 
