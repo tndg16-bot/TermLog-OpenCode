@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-TermLog - Terminal AI Chat Session Logger
-Extracts AI conversations from terminal sessions and saves to Obsidian
+TermLog for OpenCode - OpenCode AI Chat Session Logger
+Extracts AI conversations from OpenCode sessions and saves to Obsidian
 """
 
 import argparse
@@ -217,7 +217,7 @@ def process_opencode_db(config: dict, db_path: str = None,
 
 def main():
     parser = argparse.ArgumentParser(
-        description='TermLog - Extract and save terminal AI chat sessions'
+        description='TermLog for OpenCode - Extract and save OpenCode AI chat sessions'
     )
     parser.add_argument(
         'input',

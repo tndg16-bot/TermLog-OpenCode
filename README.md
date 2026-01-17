@@ -1,17 +1,15 @@
-# TermLog
+# TermLog for OpenCode
 
-ターミナル上のAIチャットセッションをMarkdown形式で保存・要約するツール
+OpenCodeのAIチャットセッションをMarkdown形式で保存・要約するツール
 
 ## 概要
 
-ターミナルで使用するAIツール（Claude CLI、OpenCode等）との会話を抽出し、要約してObsidianに保存する。コマンドやシステム出力は除外し、**会話部分のみ**を構造化して保存。
+OpenCodeとの会話を抽出し、要約してObsidianに保存する。コマンドやシステム出力は除外し、**会話部分のみ**を構造化して保存。SQLiteデータベースから直接セッションを読み取ることも可能。
 
 ## 対象AIツール
 
-- Claude CLI (`claude`)
-- OpenCode (`opencode`)
-- ChatGPT CLI（対応予定）
-- その他ターミナルベースのAIツール
+- OpenCode (`opencode`) - メイン対象
+- Claude CLI (`claude`) - レガシーサポート
 
 ## 機能要件
 
@@ -80,16 +78,31 @@ tags: [terminal-chat, {{tool_name}}]
 
 ## 使用フロー
 
+### 方法1: データベースから直接読み取り（推奨）
+
+```bash
+# OpenCodeのデータベースから最新セッションを自動取得
+$ python src/main.py --from-db
+
+# 出力ファイルを指定
+$ python src/main.py --from-db -o session.md
+
+# 要約なしで出力
+$ python src/main.py --from-db --no-summary -o session.md
+```
+
+### 方法2: ログファイルから読み取り
+
 ```
 1. ターミナルセッション開始時にログ記録を開始
    $ script -q session.log  # または tmux logging
 
-2. AIツールとの会話を実行
-   $ claude
+2. OpenCodeとの会話を実行
+   $ opencode
    > こんにちは...
 
 3. セッション終了後、TermLogを実行
-   $ termlog process session.log
+   $ python src/main.py session.log
 
 4. 会話を抽出 → 要約生成 → Obsidianに保存
 ```

@@ -1,5 +1,5 @@
 """
-TermLog - Terminal AI Chat Session Logger
+TermLog for OpenCode - OpenCode AI Chat Session Logger
 """
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
